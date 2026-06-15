@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青春校园短视频 - KNN推荐引擎可视化平台</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0 20px 20px 20px;
+        }
+        
+        .main-header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 10px;
+        }
+        
+        .main-header h1 {
+            font-size: 26px;
+            color: #fff;
+            font-weight: 600;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .main-header .subtitle {
+            font-size: 14px;
+            color: rgba(255,255,255,0.9);
+            margin-top: 8px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+        }
+        
+        .control-panel {
+            width: 380px;
+            flex-shrink: 0;
+        }
+        
+        .control-panel h2 {
+            font-size: 18px;
+            color: #fff;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 1px solid #e8e8e8;
+        }
+        
+        .card h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card h3 .icon {
+            font-size: 18px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(82, 196, 26, 0.4);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #faad14 0%, #d48806 100%);
+            color: #fff;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(250, 173, 20, 0.4);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .form-group {
+            flex: 1;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+        
+        .visualization-panel {
+            flex: 1;
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 1px solid #e8e8e8;
+        }
+        
+        .visualization-panel h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+        
+        #plot {
+            width: 100%;
+            height: 450px;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #f6ffed 0%, #e6f7ff 100%);
+            border: 1px solid #b7eb8f;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        
+        .result-title {
+            font-size: 14px;
+            color: #389e0d;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .result-content {
+            font-size: 13px;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .legend-section {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e8e8e8;
+        }
+        
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-right: 16px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .legend-line {
+            width: 20px;
+            height: 2px;
+        }
+        
+        .form-hint {
+            font-size: 11px;
+            color: #999;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+        
+        .preset-users {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .preset-btn {
+            padding: 6px 12px;
+            border: 1px solid #d9d9d9;
+            background: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        
+        .preset-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .distance-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+        
+        .distance-table th, .distance-table td {
+            border: 1px solid #e8e8e8;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        
+        .distance-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .distance-table td {
+            color: #666;
+        }
+        
+        .distance-table .highlight {
+            background: #e6f7ff;
+            font-weight: 600;
+            color: #1890ff;
+        }
+        
+        .compare-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .compare-box {
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        
+        .compare-box.k3 {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+        }
+        
+        .compare-box.k5 {
+            background: #fff7e6;
+            border: 1px solid #ffd591;
+        }
+        
+        .compare-box .title {
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        
+        .compare-box.k3 .title {
+            color: #1890ff;
+        }
+        
+        .compare-box.k5 .title {
+            color: #fa8c16;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+        
+        .data-table th, .data-table td {
+            border: 1px solid #e8e8e8;
+            padding: 6px;
+            text-align: center;
+        }
+        
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+        
+        .interest-tag {
+            background: #ff4d4f;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        
+        .study-tag {
+            background: #52c41a;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #e8e8e8;
+            padding-bottom: 8px;
+        }
+        
+        .tab {
+            padding: 6px 16px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 4px 4px 0 0;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .vote-result {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        
+        .vote-item {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            border-radius: 6px;
+            background: #f5f5f5;
+        }
+        
+        .vote-item.winner {
+            background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
+            color: #fff;
+        }
+        
+        .vote-count {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .vote-label {
+            font-size: 11px;
+            margin-top: 2px;
+        }
+        
+        .test-points-list {
+            margin-top: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .test-point-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            background: #fafafa;
+        }
+        
+        .test-point-info {
+            font-size: 12px;
+        }
+        
+        .test-point-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .test-point-coords {
+            color: #666;
+            font-size: 11px;
+        }
+        
+        .test-point-result {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .delete-btn {
+            background: #ff4d4f;
+            color: #fff;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        .clear-all-btn {
+            background: #999;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 8px;
+            width: 100%;
+        }
+        
+        .seed-data-preview {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <h1>🎬 青春校园短视频 - KNN推荐引擎可视化平台</h1>
+        <div class="subtitle">用KNN算法判断新用户类型，推送合适内容 | 你的算法决定千万人看到什么</div>
+    </header>
+    
+    <div class="container">
+        <div class="control-panel">
+            <h2>⚙️ 控制面板</h2>
+            
+            <div class="card">
+                <h3><span class="icon">📊</span>种子用户数据</h3>
+                <div class="seed-data-preview">
+                    <table class="data-table">
+                        <tr>
+                            <th>用户ID</th>
+                            <th>趣味收藏</th>
+                            <th>学科收藏</th>
+                            <th>画像</th>
+                        </tr>
+                        <tr>
+                            <td>U001</td>
+                            <td>42</td>
+                            <td>3</td>
+                            <td><span class="interest-tag">兴趣派</span></td>
+                        </tr>
+                        <tr>
+                            <td>U002</td>
+                            <td>4</td>
+                            <td>36</td>
+                            <td><span class="study-tag">学霸派</span></td>
+                        </tr>
+                        <tr>
+                            <td>U003</td>
+                            <td>35</td>
+                            <td>5</td>
+                            <td><span class="interest-tag">兴趣派</span></td>
+                        </tr>
+                        <tr>
+                            <td>U004</td>
+                            <td>6</td>
+                            <td>31</td>
+                            <td><span class="study-tag">学霸派</span></td>
+                        </tr>
+                        <tr>
+                            <td>U005</td>
+                            <td>22</td>
+                            <td>12</td>
+                            <td><span class="interest-tag">兴趣派</span></td>
+                        </tr>
+                    </table>
+                </div>
+                <button class="btn btn-success" onclick="loadSeedData()" style="margin-top: 10px;">
+                    📥 加载校园种子用户数据
+                </button>
+            </div>
+            
+            <div class="card">
+                <h3><span class="icon">🎯</span>新用户预测</h3>
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label>用户名</label>
+                        <input type="text" id="testName" value="" placeholder="输入用户名">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>趣味视频收藏数 (X)</label>
+                        <input type="number" id="testX" value="" placeholder="输入数值" min="0" max="50">
+                    </div>
+                    <div class="form-group">
+                        <label>学科视频收藏数 (Y)</label>
+                        <input type="number" id="testY" value="" placeholder="输入数值" min="0" max="50">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="predict()">
+                    ➕ 添加到测试列表并执行KNN预测
+                </button>
+                <div class="form-hint">
+                    💡 点击按钮后会将当前用户添加到测试列表，并在下方显示详细的距离计算和K=3/K=5对比结果
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3><span class="icon">📋</span>测试结果列表</h3>
+                <div id="testPointsList" class="test-points-list">
+                    <div style="color: #999; font-size: 12px; text-align: center; padding: 20px;">
+                        暂无测试数据，请先加载种子数据并进行预测
+                    </div>
+                </div>
+                <button class="clear-all-btn" onclick="clearAllTestPoints()">清空所有测试点</button>
+            </div>
+            
+            <div class="card">
+                <h3><span class="icon">📁</span>导入自定义数据</h3>
+                <div class="file-upload" onclick="document.getElementById('csvFile').click()" style="border: 2px dashed #d9d9d9; border-radius: 6px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.3s;" onmouseover="this.style.borderColor='#667eea'; this.style.background='#f0f5ff';" onmouseout="this.style.borderColor='#d9d9d9'; this.style.background='transparent';">
+                    <input type="file" id="csvFile" accept=".csv" onchange="handleFileUpload(event)" style="display: none;">
+                    <div style="color: #667eea; font-size: 14px;">📁 选择CSV文件</div>
+                </div>
+                <div class="form-hint">
+                    CSV格式：趣味收藏,学科收藏,用户画像<br>
+                    第1行为标题，数据从第2行开始
+                </div>
+            </div>
+        </div>
+        
+        <div class="visualization-panel">
+            <h2>📈 可视化结果</h2>
+            <div style="font-size: 13px; color: #667eea; margin-bottom: 10px; padding: 8px 12px; background: #f0f5ff; border-radius: 4px; border: 1px solid #d6e4ff;">
+                💡 提示：点击图表任意位置可快速设置测试点坐标
+            </div>
+            <div id="plot"></div>
+            <div class="legend-section">
+                <div style="font-size: 13px; color: #666; margin-bottom: 8px;">图例说明：</div>
+                <div id="legend"></div>
+            </div>
+            
+            <div id="analysisResult" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局数据存储
+        let trainingData = [];
+        let testPoints = [];
+        let currentTestPoint = null;
+        let currentNeighbors = [];
+        
+        // 颜色配置
+        const colors = {
+            '兴趣派': '#ff4d4f',
+            '学霸派': '#52c41a'
+        };
+        
+        const colorNames = {
+            '兴趣派': '红色',
+            '学霸派': '绿色'
+        };
+        
+        // 校园种子用户数据
+        const seedData = [
+            { id: 'U001', x: 42, y: 3, label: '兴趣派' },
+            { id: 'U002', x: 4, y: 36, label: '学霸派' },
+            { id: 'U003', x: 35, y: 5, label: '兴趣派' },
+            { id: 'U004', x: 6, y: 31, label: '学霸派' },
+            { id: 'U005', x: 22, y: 12, label: '兴趣派' }
+        ];
+        
+        // 初始化空图表
+        function initPlot() {
+            const trace = {
+                x: [],
+                y: [],
+                mode: 'markers',
+                type: 'scatter',
+                marker: { size: 10 }
+            };
+            
+            const layout = {
+                xaxis: { 
+                    title: '趣味视频收藏数 (个)',
+                    range: [0, 50],
+                    dtick: 5
+                },
+                yaxis: { 
+                    title: '学科视频收藏数 (个)',
+                    range: [0, 45],
+                    dtick: 5
+                },
+                showlegend: false,
+                margin: { t: 20, r: 20, b: 60, l: 60 }
+            };
+            
+            Plotly.newPlot('plot', [trace], layout, {responsive: true});
+            
+            const plotDiv = document.getElementById('plot');
+            plotDiv.addEventListener('mousedown', handleMouseDown);
+        }
+        
+        // 处理鼠标按下事件
+        function handleMouseDown(evt) {
+            const plotDiv = document.getElementById('plot');
+            const rect = plotDiv.getBoundingClientRect();
+            
+            const xPixel = evt.clientX - rect.left;
+            const yPixel = evt.clientY - rect.top;
+            
+            const plotLayout = document.getElementById('plot').layout;
+            
+            if (!plotLayout || !plotLayout.xaxis || !plotLayout.yaxis) return;
+            
+            const xRange = plotLayout.xaxis.range;
+            const yRange = plotLayout.yaxis.range;
+            
+            const margin = plotLayout.margin || { l: 60, r: 20, t: 20, b: 60 };
+            const plotWidth = rect.width - margin.l - margin.r;
+            const plotHeight = rect.height - margin.t - margin.b;
+            
+            if (xPixel < margin.l || xPixel > rect.width - margin.r ||
+                yPixel < margin.t || yPixel > rect.height - margin.b) {
+                return;
+            }
+            
+            const xData = xRange[0] + (xPixel - margin.l) / plotWidth * (xRange[1] - xRange[0]);
+            const yData = yRange[1] - (yPixel - margin.t) / plotHeight * (yRange[1] - yRange[0]);
+            
+            const x = Math.max(0, Math.min(50, Math.round(xData)));
+            const y = Math.max(0, Math.min(45, Math.round(yData)));
+            
+            document.getElementById('testX').value = x;
+            document.getElementById('testY').value = y;
+            document.getElementById('testName').value = '自定义';
+        }
+        
+        // 加载种子数据
+        function loadSeedData() {
+            trainingData = [...seedData];
+            testPoints = [];
+            currentTestPoint = null;
+            currentNeighbors = [];
+            updatePlot();
+            updateTestPointsList();
+            document.getElementById('analysisResult').innerHTML = '';
+            alert('✅ 成功加载5位种子用户数据！');
+        }
+        
+        // 设置预设测试点
+        function setTestPoint(name, x, y) {
+            document.getElementById('testName').value = name;
+            document.getElementById('testX').value = x;
+            document.getElementById('testY').value = y;
+        }
+        
+        // 只设置坐标（用于学生自己输入姓名的场景）
+        function setTestCoords(x, y) {
+            document.getElementById('testX').value = x;
+            document.getElementById('testY').value = y;
+        }
+        
+        // 添加预设用户到测试列表并执行预测（保留供内部使用）
+        function addPresetUser(name, x, y) {
+            if (trainingData.length === 0) {
+                alert('请先加载种子用户数据！');
+                return;
+            }
+            
+            // 设置当前测试点
+            currentTestPoint = { x, y, name };
+            
+            // 同时计算K=3和K=5的结果
+            const resultK3 = knn(currentTestPoint, trainingData, 3);
+            const resultK5 = knn(currentTestPoint, trainingData, 5);
+            currentNeighbors = resultK3.neighbors;
+            
+            // 添加到测试点列表（存储两种K值的预测结果）
+            const existingIndex = testPoints.findIndex(p => p.name === name);
+            if (existingIndex >= 0) {
+                testPoints[existingIndex] = { 
+                    ...currentTestPoint, 
+                    predictionK3: resultK3.predictedClass, 
+                    predictionK5: resultK5.predictedClass,
+                    k: 3 
+                };
+            } else {
+                testPoints.push({ 
+                    ...currentTestPoint, 
+                    predictionK3: resultK3.predictedClass, 
+                    predictionK5: resultK5.predictedClass,
+                    k: 3 
+                });
+            }
+            
+            // 更新界面
+            updatePlot();
+            updateTestPointsList();
+            showAnalysisResult(resultK3, 3);
+            
+            // 滚动到分析结果区域
+            document.getElementById('analysisResult').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 计算欧几里得距离
+        function euclideanDistance(p1, p2) {
+            return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
+        }
+        
+        // KNN算法实现
+        function knn(testPoint, trainingData, k) {
+            const distances = trainingData.map(point => ({
+                ...point,
+                distance: euclideanDistance(testPoint, point)
+            }));
+            
+            distances.sort((a, b) => a.distance - b.distance);
+            const neighbors = distances.slice(0, k);
+            
+            const classCounts = {};
+            neighbors.forEach(n => {
+                classCounts[n.label] = (classCounts[n.label] || 0) + 1;
+            });
+            
+            let predictedClass = null;
+            let maxCount = 0;
+            for (const [cls, count] of Object.entries(classCounts)) {
+                if (count > maxCount) {
+                    maxCount = count;
+                    predictedClass = cls;
+                }
+            }
+            
+            return { predictedClass, neighbors, classCounts };
+        }
+        
+        // 预测
+        function predict() {
+            if (trainingData.length === 0) {
+                alert('请先加载种子用户数据！');
+                return;
+            }
+            
+            const x = parseFloat(document.getElementById('testX').value);
+            const y = parseFloat(document.getElementById('testY').value);
+            const name = document.getElementById('testName').value || '测试用户';
+            
+            if (isNaN(x) || isNaN(y)) {
+                alert('请输入有效的数值');
+                return;
+            }
+            
+            currentTestPoint = { x, y, name };
+            
+            // 同时计算K=3和K=5的结果
+            const resultK3 = knn(currentTestPoint, trainingData, 3);
+            const resultK5 = knn(currentTestPoint, trainingData, 5);
+            currentNeighbors = resultK3.neighbors;
+            
+            // 添加到测试点列表（存储两种K值的预测结果）
+            const existingIndex = testPoints.findIndex(p => p.name === name);
+            let targetIndex;
+            if (existingIndex >= 0) {
+                testPoints[existingIndex] = { 
+                    ...currentTestPoint, 
+                    predictionK3: resultK3.predictedClass, 
+                    predictionK5: resultK5.predictedClass,
+                    k: 3 
+                };
+                targetIndex = existingIndex;
+            } else {
+                testPoints.push({ 
+                    ...currentTestPoint, 
+                    predictionK3: resultK3.predictedClass, 
+                    predictionK5: resultK5.predictedClass,
+                    k: 3 
+                });
+                targetIndex = testPoints.length - 1;
+            }
+            
+            // 选中刚添加的测试点
+            selectedTestPointIndex = targetIndex;
+            
+            // 清空输入框
+            document.getElementById('testName').value = '';
+            document.getElementById('testX').value = '';
+            document.getElementById('testY').value = '';
+            
+            updatePlot();
+            updateTestPointsList();
+            showAnalysisResult(resultK3, 3);
+        }
+        
+        // 显示分析结果
+        function showAnalysisResult(result, k) {
+            const x = currentTestPoint.x;
+            const y = currentTestPoint.y;
+            const name = currentTestPoint.name;
+            
+            // 计算K=5的结果用于对比
+            const resultK5 = knn(currentTestPoint, trainingData, 5);
+            
+            // 生成距离表格
+            let distanceTableHtml = `
+                <table class="distance-table">
+                    <tr>
+                        <th>用户</th>
+                        <th>趣味收藏</th>
+                        <th>学科收藏</th>
+                        <th>画像</th>
+                        <th>趣味差</th>
+                        <th>学科差</th>
+                        <th>距离</th>
+                    </tr>
+            `;
+            
+            // 计算所有距离
+            const allDistances = trainingData.map(point => {
+                const dx = x - point.x;
+                const dy = y - point.y;
+                const dist = euclideanDistance({x, y}, point);
+                return { ...point, dx, dy, dist };
+            }).sort((a, b) => a.dist - b.dist);
+            
+            allDistances.forEach((d, idx) => {
+                const isInK3 = idx < 3;
+                const isInK5 = idx < 5;
+                const highlightClass = isInK3 ? 'highlight' : '';
+                const tagClass = d.label === '兴趣派' ? 'interest-tag' : 'study-tag';
+                
+                distanceTableHtml += `
+                    <tr class="${highlightClass}">
+                        <td>${d.id}</td>
+                        <td>${d.x}</td>
+                        <td>${d.y}</td>
+                        <td><span class="${tagClass}">${d.label}</span></td>
+                        <td>${d.dx > 0 ? '+' : ''}${d.dx}</td>
+                        <td>${d.dy > 0 ? '+' : ''}${d.dy}</td>
+                        <td>${d.dist.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            
+            distanceTableHtml += '</table>';
+            
+            // 统计投票结果
+            const k3Interest = result.neighbors.filter(n => n.label === '兴趣派').length;
+            const k3Study = result.neighbors.filter(n => n.label === '学霸派').length;
+            const k5Interest = resultK5.neighbors.filter(n => n.label === '兴趣派').length;
+            const k5Study = resultK5.neighbors.filter(n => n.label === '学霸派').length;
+            
+            const k3Changed = k === 3 ? 'current' : '';
+            const k5Changed = k === 5 ? 'current' : '';
+            
+            const html = `
+                <div class="card" style="margin-top: 15px;">
+                    <h3><span class="icon">📊</span>${name}的KNN分析结果</h3>
+                    
+                    <div style="margin-bottom: 15px; padding: 10px; background: #f0f5ff; border-radius: 6px;">
+                        <strong>预测用户：</strong>${name}<br>
+                        <strong>坐标：</strong>趣味视频收藏 ${x} 个，学科视频收藏 ${y} 个
+                    </div>
+                    
+                    <h4 style="font-size: 13px; margin: 12px 0 8px 0; color: #333;">📏 距离计算表（蓝色高亮为K=3最近邻）</h4>
+                    ${distanceTableHtml}
+                    
+                    <div class="form-hint" style="margin-top: 6px;">
+                        💡 公式：距离 = √[(X₂-X₁)² + (Y₂-Y₁)²] &nbsp;&nbsp; 差值可正可负，平方后不影响结果
+                    </div>
+                    
+                    <h4 style="font-size: 13px; margin: 15px 0 8px 0; color: #333;">🗳️ K值对比预测结果</h4>
+                    <div class="compare-section">
+                        <div class="compare-box k3">
+                            <div class="title">K=3 预测</div>
+                            <div style="margin-bottom: 6px;">预测结果：<strong style="color: ${result.predictedClass === '兴趣派' ? '#ff4d4f' : '#52c41a'}; font-size: 14px;">${result.predictedClass}</strong></div>
+                            <div class="vote-result">
+                                <div class="vote-item ${k3Interest > k3Study ? 'winner' : ''}">
+                                    <div class="vote-count">${k3Interest}</div>
+                                    <div class="vote-label">兴趣派</div>
+                                </div>
+                                <div class="vote-item ${k3Study > k3Interest ? 'winner' : ''}">
+                                    <div class="vote-count">${k3Study}</div>
+                                    <div class="vote-label">学霸派</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="compare-box k5">
+                            <div class="title">K=5 预测</div>
+                            <div style="margin-bottom: 6px;">预测结果：<strong style="color: ${resultK5.predictedClass === '兴趣派' ? '#ff4d4f' : '#52c41a'}; font-size: 14px;">${resultK5.predictedClass}</strong></div>
+                            <div class="vote-result">
+                                <div class="vote-item ${k5Interest > k5Study ? 'winner' : ''}">
+                                    <div class="vote-count">${k5Interest}</div>
+                                    <div class="vote-label">兴趣派</div>
+                                </div>
+                                <div class="vote-item ${k5Study > k5Interest ? 'winner' : ''}">
+                                    <div class="vote-count">${k5Study}</div>
+                                    <div class="vote-label">学霸派</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 12px; padding: 10px; background: ${result.predictedClass !== resultK5.predictedClass ? '#fff2f0' : '#f6ffed'}; border-radius: 6px; border: 1px solid ${result.predictedClass !== resultK5.predictedClass ? '#ffccc7' : '#b7eb8f'};">
+                        <strong>🔍 关键发现：</strong><br>
+                        ${name}(${x}, ${y}) 在 K=3 和 K=5 时预测结果${result.predictedClass !== resultK5.predictedClass ? '<span style="color: #ff4d4f; font-weight: bold;">不同</span>' : '<span style="color: #52c41a; font-weight: bold;">相同</span>'}。<br>
+                        ${result.predictedClass !== resultK5.predictedClass ? 
+                            `这说明该用户正好位于两类用户的<span style="color: #ff4d4f; font-weight: bold;">决策边界</span>上，算法在这里会"犹豫"。` :
+                            `这说明该用户位置明确，远离决策边界，算法预测置信度高。`
+                        }
+                    </div>
+                    
+                    <div style="margin-top: 12px; padding: 10px; background: #e6fffb; border-radius: 6px; border: 1px solid #87e8de;">
+                        <strong>💡 技术反思：</strong><br>
+                        K值选择要权衡：K太小容易<span style="color: #ff4d4f; font-weight: bold;">过拟合</span>（被噪声影响），K太大容易<span style="color: #ff4d4f; font-weight: bold;">欠拟合</span>（平滑过度，失去局部特征）。
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('analysisResult').innerHTML = html;
+        }
+        
+        // 更新图表
+        function updatePlot() {
+            const traces = [];
+            
+            // 按类别分组数据
+            const classGroups = {};
+            trainingData.forEach(point => {
+                if (!classGroups[point.label]) {
+                    classGroups[point.label] = [];
+                }
+                classGroups[point.label].push(point);
+            });
+            
+            const uniqueClasses = Object.keys(classGroups).sort();
+            
+            // 为每个类别创建散点图
+            uniqueClasses.forEach((cls) => {
+                const points = classGroups[cls];
+                traces.push({
+                    x: points.map(p => p.x),
+                    y: points.map(p => p.y),
+                    mode: 'markers+text',
+                    type: 'scatter',
+                    name: cls,
+                    text: points.map(p => p.id || ''),
+                    textposition: 'top center',
+                    textfont: { size: 10, color: '#666' },
+                    marker: {
+                        size: 14,
+                        color: colors[cls],
+                        line: { color: '#fff', width: 2 }
+                    }
+                });
+            });
+            
+            // 如果有当前测试点，添加测试点和连线
+            if (currentTestPoint) {
+                traces.push({
+                    x: [currentTestPoint.x],
+                    y: [currentTestPoint.y],
+                    mode: 'markers+text',
+                    type: 'scatter',
+                    name: '当前测试点',
+                    text: [currentTestPoint.name],
+                    textposition: 'top center',
+                    textfont: { size: 12, color: '#333', weight: 'bold' },
+                    marker: {
+                        size: 18,
+                        color: '#1890ff',
+                        symbol: 'star',
+                        line: { color: '#fff', width: 2 }
+                    }
+                });
+                
+                // 计算K=3和K=5的邻居用于对比显示
+                const neighborsK3 = knn(currentTestPoint, trainingData, 3).neighbors;
+                const neighborsK5 = knn(currentTestPoint, trainingData, 5).neighbors;
+                
+                // 添加K=3的连线（蓝色虚线）
+                neighborsK3.forEach(neighbor => {
+                    traces.push({
+                        x: [currentTestPoint.x, neighbor.x],
+                        y: [currentTestPoint.y, neighbor.y],
+                        mode: 'lines',
+                        type: 'scatter',
+                        line: {
+                            color: 'rgba(24,144,255,0.7)',
+                            width: 3,
+                            dash: 'dash'
+                        },
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        name: 'K=3连线'
+                    });
+                });
+                
+                // 添加K=5的连线（橙色点线，只显示额外的2个邻居）
+                neighborsK5.slice(3, 5).forEach(neighbor => {
+                    traces.push({
+                        x: [currentTestPoint.x, neighbor.x],
+                        y: [currentTestPoint.y, neighbor.y],
+                        mode: 'lines',
+                        type: 'scatter',
+                        line: {
+                            color: 'rgba(250,173,20,0.7)',
+                            width: 2,
+                            dash: 'dot'
+                        },
+                        showlegend: false,
+                        hoverinfo: 'skip',
+                        name: 'K=5额外连线'
+                    });
+                });
+            }
+            
+            // 添加所有历史测试点
+            testPoints.forEach((tp, idx) => {
+                if (currentTestPoint && tp.name === currentTestPoint.name) return;
+                
+                traces.push({
+                    x: [tp.x],
+                    y: [tp.y],
+                    mode: 'markers',
+                    type: 'scatter',
+                    name: tp.name,
+                    marker: {
+                        size: 12,
+                        color: '#faad14',
+                        symbol: 'diamond',
+                        line: { color: '#fff', width: 2 }
+                    },
+                    showlegend: false
+                });
+            });
+            
+            const layout = {
+                xaxis: { 
+                    title: '趣味视频收藏数 (个)',
+                    range: [0, 50],
+                    dtick: 5,
+                    showline: true,
+                    linewidth: 2,
+                    linecolor: '#333',
+                    showgrid: true,
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    zeroline: true,
+                    zerolinecolor: '#333',
+                    zerolinewidth: 2
+                },
+                yaxis: { 
+                    title: '学科视频收藏数 (个)',
+                    range: [0, 45],
+                    dtick: 5,
+                    showline: true,
+                    linewidth: 2,
+                    linecolor: '#333',
+                    showgrid: true,
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    zeroline: true,
+                    zerolinecolor: '#333',
+                    zerolinewidth: 2
+                },
+                showlegend: true,
+                legend: {
+                    x: 1,
+                    y: 1,
+                    xanchor: 'right'
+                },
+                margin: { t: 30, r: 30, b: 60, l: 60 }
+            };
+            
+            Plotly.react('plot', traces, layout, {responsive: true});
+            
+            const plotDiv = document.getElementById('plot');
+            plotDiv.removeEventListener('mousedown', handleMouseDown);
+            plotDiv.addEventListener('mousedown', handleMouseDown);
+            
+            updateLegend(uniqueClasses);
+        }
+        
+        // 更新图例说明
+        function updateLegend(uniqueClasses) {
+            let html = '';
+            uniqueClasses.forEach((cls) => {
+                html += `<span class="legend-item">
+                    <span class="legend-color" style="background:${colors[cls]}"></span>
+                    ${cls}
+                </span>`;
+            });
+            if (currentTestPoint) {
+                html += `<span class="legend-item">
+                    <span style="font-size:16px;color:#1890ff;">⭐</span>
+                    当前测试点
+                </span>`;
+                html += `<span class="legend-item">
+                    <span class="legend-line" style="border-top:3px dashed rgba(24,144,255,0.7);"></span>
+                    K=3 距离连线
+                </span>`;
+                html += `<span class="legend-item">
+                    <span class="legend-line" style="border-top:2px dotted rgba(250,173,20,0.7);"></span>
+                    K=5 额外邻居
+                </span>`;
+            }
+            if (testPoints.length > 0) {
+                html += `<span class="legend-item">
+                    <span class="legend-color" style="background:#faad14;"></span>
+                    历史测试点
+                </span>`;
+            }
+            document.getElementById('legend').innerHTML = html;
+        }
+        
+        // 当前选中的测试点索引
+        let selectedTestPointIndex = -1;
+        
+        // 更新测试点列表
+        function updateTestPointsList() {
+            const container = document.getElementById('testPointsList');
+            
+            if (testPoints.length === 0) {
+                container.innerHTML = '<div style="color: #999; font-size: 12px; text-align: center; padding: 20px;">暂无测试数据</div>';
+                return;
+            }
+            
+            let html = '';
+            testPoints.forEach((tp, idx) => {
+                // 获取K=3和K=5的标签类名
+                const k3TagClass = tp.predictionK3 === '兴趣派' ? 'interest-tag' : 'study-tag';
+                const k5TagClass = tp.predictionK5 === '兴趣派' ? 'interest-tag' : 'study-tag';
+                // 检查K=3和K=5结果是否相同
+                const isDifferent = tp.predictionK3 !== tp.predictionK5;
+                const warningIcon = isDifferent ? '<span style="color: #ff4d4f; margin-left: 4px;">⚠</span>' : '';
+                
+                const isSelected = idx === selectedTestPointIndex;
+                const selectedStyle = isSelected ? 'background: linear-gradient(135deg, #e6f7ff 0%, #f0f5ff 100%); border-color: #667eea; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);' : '';
+                const selectedIndicator = isSelected ? '<span style="color: #667eea; margin-right: 6px;">▶</span>' : '';
+                html += `
+                    <div class="test-point-item" onclick="selectTestPoint(${idx})" style="cursor: pointer; ${selectedStyle}">
+                        <div class="test-point-info" style="flex: 1;">
+                            <div class="test-point-name">${selectedIndicator}${tp.name}${warningIcon}</div>
+                            <div class="test-point-coords">趣味:${tp.x} 学科:${tp.y}</div>
+                        </div>
+                        <div class="test-point-result" style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                            <div style="font-size: 11px; color: #666;">K=3: <span class="${k3TagClass}">${tp.predictionK3}</span></div>
+                            <div style="font-size: 11px; color: #666;">K=5: <span class="${k5TagClass}">${tp.predictionK5}</span></div>
+                        </div>
+                        <button class="delete-btn" onclick="event.stopPropagation(); deleteTestPoint(${idx})" style="margin-left: 10px;">删除</button>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 选择测试点并更新可视化结果
+        function selectTestPoint(index) {
+            selectedTestPointIndex = index;
+            const tp = testPoints[index];
+            
+            // 设置当前测试点
+            currentTestPoint = { x: tp.x, y: tp.y, name: tp.name };
+            
+            // 更新输入框
+            document.getElementById('testName').value = tp.name;
+            document.getElementById('testX').value = tp.x;
+            document.getElementById('testY').value = tp.y;
+            
+            // 执行KNN算法重新计算邻居
+            const result = knn(currentTestPoint, trainingData, tp.k);
+            currentNeighbors = result.neighbors;
+            
+            // 更新图表
+            updatePlot();
+            
+            // 更新测试点列表以显示选中状态
+            updateTestPointsList();
+            
+            // 显示分析结果
+            showAnalysisResult(result, tp.k);
+        }
+        
+        // 删除测试点
+        function deleteTestPoint(index) {
+            testPoints.splice(index, 1);
+            updateTestPointsList();
+            updatePlot();
+        }
+        
+        // 清空所有测试点
+        function clearAllTestPoints() {
+            testPoints = [];
+            currentTestPoint = null;
+            currentNeighbors = [];
+            updatePlot();
+            updateTestPointsList();
+            document.getElementById('analysisResult').innerHTML = '';
+        }
+        
+        // 处理CSV文件上传
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                parseCSV(text);
+            };
+            reader.readAsText(file);
+        }
+        
+        // 解析CSV
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) {
+                alert('CSV文件至少需要包含标题行和一行数据');
+                return;
+            }
+            
+            trainingData = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length >= 3) {
+                    const x = parseFloat(parts[0].trim());
+                    const y = parseFloat(parts[1].trim());
+                    const label = parts[2].trim();
+                    
+                    if (!isNaN(x) && !isNaN(y)) {
+                        trainingData.push({ 
+                            id: 'U' + String(i).padStart(3, '0'),
+                            x, 
+                            y, 
+                            label 
+                        });
+                    }
+                }
+            }
+            
+            if (trainingData.length === 0) {
+                alert('未能从CSV文件中解析出有效数据');
+                return;
+            }
+            
+            testPoints = [];
+            currentTestPoint = null;
+            currentNeighbors = [];
+            document.getElementById('analysisResult').innerHTML = '';
+            
+            updatePlot();
+            updateTestPointsList();
+            alert(`✅ 成功导入 ${trainingData.length} 条数据`);
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            initPlot();
+        };
+    </script>
+</body>
+</html>
